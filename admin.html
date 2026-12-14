@@ -78,7 +78,7 @@
 
     const fmtDate = (iso) => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 
-    const fileUrl = (id, file) => `/admin/files/${encodeURIComponent(id)}/${encodeURIComponent(file)}`;
+    const fileUrl = (id, file) => `/api/admin/files/${encodeURIComponent(id)}/${encodeURIComponent(file)}`;
 
     function ageOf(iso) {
       if (!iso) return '';
@@ -151,7 +151,7 @@
             <td>${esc(p.nik)}</td>
             <td>${esc(p.lahir)}</td>
             <td>${esc(p.lahir ? ageOf(p.lahir) : '-')}</td>
-            <td>${p.kkFile ? `<a href="${fileUrl(reg.id, p.kkFile)}" target="_blank" rel="noopener">Lihat KK/KTP</a>` : '-'}</td>
+            <td>${(p.kkFiles || []).length ? p.kkFiles.map((f, i) => `<a href="${fileUrl(reg.id, f)}" target="_blank" rel="noopener">File ${i + 1}</a>`).join(' · ') : '-'}</td>
           </tr>`
         )
         .join('');
@@ -177,7 +177,7 @@
           </table>
           <div class="reg-files">
             <span>Bukti follow IG:</span>
-            ${reg.files?.igProof ? `<a href="${fileUrl(reg.id, reg.files.igProof)}" target="_blank" rel="noopener">Lihat screenshot</a>` : 'tidak ada'}
+            ${(reg.files?.igProofs || []).length ? reg.files.igProofs.map((f, i) => `<a href="${fileUrl(reg.id, f)}" target="_blank" rel="noopener">Screenshot ${i + 1}</a>`).join(' · ') : 'tidak ada'}
           </div>
         </details>
         <div class="reg-actions">
@@ -215,8 +215,8 @@
           </table>
           <h2>Verifikasi Lampiran</h2>
           <table>
-            <tr><th style="width:28%">Bukti follow Instagram</th><td>${reg.files?.igProof ? esc(reg.files.igProof) : 'tidak ada'} (tersimpan di server)</td></tr>
-            <tr><th>Foto KK/KTP</th><td>${players.map((p) => esc(p.kkFile || '-')).join(', ') || '-'}</td></tr>
+            <tr><th style="width:28%">Bukti follow Instagram</th><td>${(reg.files?.igProofs || []).map((f) => esc(f)).join(', ') || 'tidak ada'} (tersimpan di server)</td></tr>
+            <tr><th>Foto KK/KTP</th><td>${players.flatMap((p) => (p.kkFiles || []).map((f) => esc(f))).join(', ') || '-'}</td></tr>
           </table>
           <p class="print-note">Dicetak dari panel admin Bajang Deso · ${esc(new Date().toLocaleString('id-ID'))}</p>
         </div>`;

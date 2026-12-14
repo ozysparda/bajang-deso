@@ -175,7 +175,8 @@
         <header class="section-head">
           <p class="kicker">Pendaftaran</p>
           <h2>Formulir pendaftaran tim.</h2>
-          <p class="section-sub">Isi data tim &amp; roster di bawah, lalu kirim ringkasannya via WhatsApp. Foto KTP/KK setiap player dikirim di chat yang sama setelah submit.</p>
+          <p id="registrationStatus" class="registration-status" role="status"></p>
+          <p class="section-sub">Isi data tim &amp; roster di bawah, lalu kirim pendaftarannya. Foto KK/KTP dan bukti follow Instagram diunggah langsung di form ini.</p>
         </header>
 
         <form id="formPendaftaran" class="reg-form" novalidate>
@@ -225,8 +226,8 @@
             <legend><span class="legend-num">03</span> Bukti &amp; konfirmasi</legend>
             <div class="field">
               <label for="igProof">Screenshot bukti follow <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a> &amp; <a href="https://instagram.com/damara_toni" target="_blank" rel="noopener">@damara_toni</a> <span class="req">*</span></label>
-              <input id="igProof" name="igProof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
-              <p class="hint">Screenshot halaman following/profil yang menunjukkan kedua akun sudah difollow. JPG/PNG/WEBP/PDF, maks 5 MB.</p>
+              <input id="igProof" name="igProof" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" />
+              <p class="hint">Screenshot halaman following/profil yang menunjukkan kedua akun sudah difollow. Bisa beberapa file (maks 3), JPG/PNG/WEBP/PDF.</p>
               <p class="error" role="alert"></p>
             </div>
             <label class="check" for="followIg">

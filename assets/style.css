@@ -431,6 +431,18 @@ p:last-child { margin-bottom: 0; }
 .tl-item.tl-break::before { border-color: var(--olive); box-shadow: 0 0 0 4px rgba(68, 80, 42, .12); }
 .tl-item.tl-break .tl-date { color: var(--olive); }
 .note { margin-top: 22px; font-size: .8rem; color: var(--muted); }
+.registration-status {
+  display: inline-flex;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(29, 86, 9, .35);
+  background: rgba(29, 86, 9, .05);
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--green);
+}
+.registration-status:empty { display: none; }
 .timeline-status {
   display: inline-flex;
   align-items: center;

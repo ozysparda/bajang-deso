@@ -9,6 +9,8 @@ const CONFIG = {
   apiBase: '',
   minAge: 16,
   maxFileMB: 5,
+  // Batas total semua lampiran sekali kirim (batas body Vercel Functions: 4,5 MB).
+  maxTotalMB: 4,
   allowedFileTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
 };
 
@@ -88,8 +90,8 @@ function playerTemplate(role) {
         </div>
         <div class="field">
           <label for="${id}-kk">Foto KK / KTP${star}${note}</label>
-          <input id="${id}-kk" data-field="kk" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
-          <p class="hint">JPG/PNG/WEBP/PDF, maks ${CONFIG.maxFileMB} MB.</p>
+          <input id="${id}-kk" data-field="kk" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" />
+          <p class="hint">Bisa beberapa file sekaligus (maks 5), JPG/PNG/WEBP/PDF.</p>
         </div>
       </div>
       <p class="error" role="alert"></p>
@@ -130,6 +132,7 @@ function initTimeline() {
   const start = new Date(year, month, 15);
   const end = new Date(year, month, 31, 23, 59);
   const statusEl = byId('timelineStatus');
+  const regStatusEl = byId('registrationStatus');
 
   const items = [...timeline.querySelectorAll('.tl-item')];
   let activeItem = null;
@@ -167,6 +170,15 @@ function initTimeline() {
       const title = activeItem?.querySelector('h3')?.textContent?.trim();
       statusEl.textContent = `Hari ini ${formatTanggal(now)} · Sedang berlangsung${title ? `: ${title}` : ''}`;
     }
+  }
+
+  if (regStatusEl) {
+    const regStart = new Date(year, month, 15);
+    const regEnd = new Date(year, month, 22, 23, 59);
+    const periode = `Fase pendaftaran: 15–22 ${MONTHS[month]} ${year}`;
+    if (now < regStart) regStatusEl.textContent = `${periode} · belum dibuka`;
+    else if (now > regEnd) regStatusEl.textContent = `${periode} · sudah ditutup`;
+    else regStatusEl.textContent = `${periode} · dibuka`;
   }
 }
 
@@ -211,8 +223,33 @@ function clearErrors() {
 function fileError(file) {
   if (!file) return '';
   if (!CONFIG.allowedFileTypes.includes(file.type)) return 'format harus JPG, PNG, WEBP, atau PDF';
-  if (file.size > CONFIG.maxFileMB * 1024 * 1024) return `ukuran maksimal ${CONFIG.maxFileMB} MB`;
+  // Gambar dikompres otomatis sebelum dikirim, jadi boleh lebih besar dari batas server.
+  const limitMB = file.type.startsWith('image/') ? 12 : CONFIG.maxFileMB;
+  if (file.size > limitMB * 1024 * 1024) return `ukuran maksimal ${limitMB} MB`;
   return '';
+}
+
+/**
+ * Kecilkan gambar di browser sebelum dikirim (maks 1600 px, JPEG).
+ * File non-gambar (PDF) dikembalikan apa adanya.
+ */
+async function compressImage(file, maxSide = 1600, quality = 0.8) {
+  if (!file || !file.type.startsWith('image/')) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
 }
 
 function validate() {
@@ -285,15 +322,20 @@ function validate() {
       problems.push(nik);
     }
 
-    if (!kk.files.length) {
+    const kkFiles = [...kk.files];
+    if (!kkFiles.length) {
       markInvalid(kk);
       msgs.push('foto KK/KTP wajib diunggah');
       problems.push(kk);
+    } else if (kkFiles.length > 5) {
+      markInvalid(kk);
+      msgs.push('maksimal 5 file KK/KTP');
+      problems.push(kk);
     } else {
-      const fe = fileError(kk.files[0]);
-      if (fe) {
+      const bad = kkFiles.map(fileError).find(Boolean);
+      if (bad) {
         markInvalid(kk);
-        msgs.push(`KK/KTP: ${fe}`);
+        msgs.push(`KK/KTP: ${bad}`);
         problems.push(kk);
       }
     }
@@ -304,17 +346,21 @@ function validate() {
   });
 
   const igProof = byId('igProof');
-  const igFile = igProof.files[0];
+  const igFiles = [...igProof.files];
   const igErr = igProof.closest('.field').querySelector('.error');
-  if (!igFile) {
+  if (!igFiles.length) {
     markInvalid(igProof);
     igErr.textContent = 'Screenshot bukti follow wajib diunggah.';
     problems.push(igProof);
+  } else if (igFiles.length > 3) {
+    markInvalid(igProof);
+    igErr.textContent = 'Maksimal 3 file bukti follow.';
+    problems.push(igProof);
   } else {
-    const fe = fileError(igFile);
-    if (fe) {
+    const bad = igFiles.map(fileError).find(Boolean);
+    if (bad) {
       markInvalid(igProof);
-      igErr.textContent = `Bukti follow: ${fe}.`;
+      igErr.textContent = `Bukti follow: ${bad}.`;
       problems.push(igProof);
     }
   }
@@ -353,7 +399,7 @@ function collect() {
       mlid: row.querySelector('[data-field="id"]').value.trim(),
       nik: row.querySelector('[data-field="nik"]').value.trim(),
       lahir: row.querySelector('[data-field="lahir"]').value,
-      kkFile: row.querySelector('[data-field="kk"]').files[0] || null,
+      kkFiles: [...row.querySelector('[data-field="kk"]').files],
     };
   });
 
@@ -367,7 +413,7 @@ function collect() {
       ig: byId('igKapten').value.trim(),
     },
     players,
-    igProof: byId('igProof').files[0] || null,
+    igProofs: [...byId('igProof').files],
   };
 }
 
@@ -385,6 +431,31 @@ async function onSubmit(e) {
   }
 
   const data = collect();
+  const btn = byId('btnKirim');
+  btn.disabled = true;
+  btn.dataset.label = btn.textContent;
+  btn.textContent = 'Menyiapkan file...';
+
+  // Kecilkan gambar dulu supaya muat di batas upload server.
+  const igProofs = [];
+  for (const f of data.igProofs) igProofs.push(await compressImage(f));
+  const players = [];
+  for (const p of data.players) {
+    const kkFiles = [];
+    for (const f of p.kkFiles) kkFiles.push(await compressImage(f));
+    players.push({ ...p, kkFiles });
+  }
+
+  const allFiles = [...igProofs, ...players.flatMap((p) => p.kkFiles)];
+  const totalBytes = allFiles.reduce((sum, f) => sum + f.size, 0);
+  if (totalBytes > CONFIG.maxTotalMB * 1024 * 1024) {
+    byId('formStatus').textContent =
+      `Total lampiran ${(totalBytes / 1048576).toFixed(1)} MB, melebihi batas ${CONFIG.maxTotalMB} MB. Kecilkan file lalu coba lagi.`;
+    btn.disabled = false;
+    btn.textContent = btn.dataset.label;
+    return;
+  }
+
   const fd = new FormData();
   fd.append('namaTim', data.team.namaTim);
   fd.append('namaKapten', data.team.namaKapten);
@@ -392,18 +463,15 @@ async function onSubmit(e) {
   fd.append('alamat', data.team.alamat);
   fd.append('hpKapten', data.team.hp);
   fd.append('igKapten', data.team.ig);
-  fd.append('players', JSON.stringify(data.players.map(({ role, nama, mlid, nik, lahir }) => ({ role, nama, mlid, nik, lahir }))));
+  fd.append('players', JSON.stringify(players.map(({ role, nama, mlid, nik, lahir }) => ({ role, nama, mlid, nik, lahir }))));
   fd.append('followIg', byId('followIg').checked ? '1' : '');
   fd.append('usia16', byId('usia16').checked ? '1' : '');
   fd.append('setujuSk', byId('setujuSk').checked ? '1' : '');
-  fd.append('igProof', data.igProof);
-  data.players.forEach((p) => {
-    if (p.kkFile) fd.append(`kk_${p.role}`, p.kkFile);
+  igProofs.forEach((f) => fd.append('igProof', f));
+  players.forEach((p) => {
+    p.kkFiles.forEach((f) => fd.append(`kk_${p.role}`, f));
   });
 
-  const btn = byId('btnKirim');
-  btn.disabled = true;
-  btn.dataset.label = btn.textContent;
   btn.textContent = 'Mengirim...';
 
   try {
