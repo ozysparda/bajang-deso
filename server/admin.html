@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Pendaftar &mdash; Bajang Deso</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 20C4 11.2 11.2 4 20 4c0 8.8-7.2 16-16 16Z" fill="currentColor" />
+            <path d="M4 20c4.5-4 8-7.5 11-11" stroke="#C5964E" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-name">Bajang Deso</span>
+      </a>
+      <span class="tl-now">Panel Panitia</span>
+    </div>
+  </header>
+
+  <main class="admin wrap">
+    <section id="loginView" hidden>
+      <form id="loginForm" class="admin-login">
+        <h1>Area panitia</h1>
+        <p>Masukkan password admin untuk melihat pendaftar dan lampirannya.</p>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" />
+        </div>
+        <p id="loginError" class="error" role="alert"></p>
+        <button class="btn btn-primary" type="submit">Masuk</button>
+      </form>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="admin-head">
+        <div>
+          <p class="kicker">Panitia</p>
+          <h1>Pendaftar Turnamen MLBB</h1>
+          <p id="count" class="admin-count"></p>
+        </div>
+        <button id="logout" class="btn btn-outline btn-sm" type="button">Keluar</button>
+      </div>
+      <div class="admin-toolbar">
+        <input id="search" class="admin-search" type="search" placeholder="Cari nama tim, kapten, no HP, NIK..." />
+        <a id="exportAll" class="btn btn-primary btn-sm" href="/api/admin/export.xlsx">Export Excel (semua)</a>
+      </div>
+      <div id="list" class="reg-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">Bajang Deso</span>
+        <p>Panel panitia &mdash; halaman rahasia, jangan dibagikan.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    let items = [];
+
+    const esc = (v) =>
+      String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const fmtDate = (iso) => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+    const fileUrl = (id, file) => `/admin/files/${encodeURIComponent(id)}/${encodeURIComponent(file)}`;
+
+    function ageOf(iso) {
+      if (!iso) return '';
+      const birth = new Date(`${iso}T00:00:00`);
+      if (Number.isNaN(birth.getTime())) return '';
+      const now = new Date();
+      let age = now.getFullYear() - birth.getFullYear();
+      const m = now.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age -= 1;
+      return age;
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function showLogin() {
+      $('#loginView').hidden = false;
+      $('#dashboard').hidden = true;
+      $('#password').focus();
+    }
+
+    async function showDashboard() {
+      $('#loginView').hidden = true;
+      $('#dashboard').hidden = false;
+      const data = await api('/api/admin/registrations');
+      items = data.items;
+      $('#count').textContent = `${data.count} tim terdaftar`;
+      render();
+    }
+
+    function render() {
+      const q = $('#search').value.trim().toLowerCase();
+      const filtered = !q
+        ? items
+        : items.filter((reg) => {
+            const hay = [
+              reg.id,
+              reg.team.namaTim,
+              reg.team.namaKapten,
+              reg.team.namaLengkap,
+              reg.team.alamat,
+              reg.team.hp,
+              reg.team.ig,
+              ...(reg.players || []).flatMap((p) => [p.nama, p.nik, p.mlid])
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+          });
+
+      if (!filtered.length) {
+        $('#list').innerHTML = `<p class="empty-state">Belum ada pendaftar${q ? ' yang cocok dengan pencarian' : ''}.</p>`;
+        return;
+      }
+      $('#list').innerHTML = filtered.map(cardTemplate).join('');
+    }
+
+    function cardTemplate(reg) {
+      const players = (reg.players || []).filter((p) => p.filled);
+      const rows = players
+        .map(
+          (p, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${esc(p.label)}</td>
+            <td>${esc(p.nama)}</td>
+            <td>${esc(p.mlid)}</td>
+            <td>${esc(p.nik)}</td>
+            <td>${esc(p.lahir)}</td>
+            <td>${esc(p.lahir ? ageOf(p.lahir) : '-')}</td>
+            <td>${p.kkFile ? `<a href="${fileUrl(reg.id, p.kkFile)}" target="_blank" rel="noopener">Lihat KK/KTP</a>` : '-'}</td>
+          </tr>`
+        )
+        .join('');
+
+      return `
+      <article class="reg-card" data-id="${esc(reg.id)}">
+        <div class="reg-card-top">
+          <h2>${esc(reg.team.namaTim)}</h2>
+          <span class="reg-id">${esc(reg.id)}</span>
+        </div>
+        <p class="reg-meta">Kapten: <strong>${esc(reg.team.namaKapten)}</strong> · ${esc(reg.team.hp)}${reg.team.ig ? ` · ${esc(reg.team.ig)}` : ''} · ${esc(fmtDate(reg.createdAt))}</p>
+        <details>
+          <summary>Lihat data lengkap &amp; lampiran</summary>
+          <table class="reg-table">
+            <tbody>
+              <tr><th>Nama lengkap</th><td>${esc(reg.team.namaLengkap || '-')}</td></tr>
+              <tr><th>Alamat</th><td>${esc(reg.team.alamat || '-')}</td></tr>
+            </tbody>
+          </table>
+          <table class="reg-table">
+            <thead><tr><th>#</th><th>Role</th><th>Nama/IGN</th><th>ID MLBB</th><th>NIK</th><th>Tgl Lahir</th><th>Usia</th><th>KK/KTP</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="8">Tidak ada player.</td></tr>'}</tbody>
+          </table>
+          <div class="reg-files">
+            <span>Bukti follow IG:</span>
+            ${reg.files?.igProof ? `<a href="${fileUrl(reg.id, reg.files.igProof)}" target="_blank" rel="noopener">Lihat screenshot</a>` : 'tidak ada'}
+          </div>
+        </details>
+        <div class="reg-actions">
+          <a class="btn btn-outline btn-sm" href="/api/admin/registrations/${encodeURIComponent(reg.id)}/export.xlsx">Export Excel</a>
+          <button class="btn btn-outline btn-sm" type="button" data-print="${esc(reg.id)}">Export PDF</button>
+        </div>
+      </article>`;
+    }
+
+    function printTeam(reg) {
+      const players = (reg.players || []).filter((p) => p.filled);
+      const rows = players
+        .map(
+          (p, i) => `<tr><td>${i + 1}</td><td>${esc(p.label)}</td><td>${esc(p.nama)}</td><td>${esc(p.mlid)}</td><td>${esc(p.nik)}</td><td>${esc(p.lahir)}</td><td>${esc(p.lahir ? ageOf(p.lahir) : '-')}</td></tr>`
+        )
+        .join('');
+
+      $('#printArea').innerHTML = `
+        <div class="print-doc print-team">
+          <h1>Turnamen MLBB Bajang Deso</h1>
+          <p class="print-sub">Formulir Pendaftaran Tim · ${esc(reg.id)} · ${esc(fmtDate(reg.createdAt))}</p>
+          <h2>Data Tim</h2>
+          <table>
+            <tr><th style="width:28%">Nama Tim</th><td>${esc(reg.team.namaTim)}</td></tr>
+            <tr><th>Kapten</th><td>${esc(reg.team.namaKapten)}</td></tr>
+            <tr><th>Nama Lengkap</th><td>${esc(reg.team.namaLengkap || '-')}</td></tr>
+            <tr><th>No HP / WhatsApp</th><td>${esc(reg.team.hp)}</td></tr>
+            <tr><th>Instagram</th><td>${esc(reg.team.ig || '-')}</td></tr>
+            <tr><th>Alamat</th><td>${esc(reg.team.alamat || '-')}</td></tr>
+          </table>
+          <h2>Roster Tim</h2>
+          <table>
+            <thead><tr><th>#</th><th>Role</th><th>Nama/IGN</th><th>ID MLBB</th><th>NIK</th><th>Tgl Lahir</th><th>Usia</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="7">Tidak ada player.</td></tr>'}</tbody>
+          </table>
+          <h2>Verifikasi Lampiran</h2>
+          <table>
+            <tr><th style="width:28%">Bukti follow Instagram</th><td>${reg.files?.igProof ? esc(reg.files.igProof) : 'tidak ada'} (tersimpan di server)</td></tr>
+            <tr><th>Foto KK/KTP</th><td>${players.map((p) => esc(p.kkFile || '-')).join(', ') || '-'}</td></tr>
+          </table>
+          <p class="print-note">Dicetak dari panel admin Bajang Deso · ${esc(new Date().toLocaleString('id-ID'))}</p>
+        </div>`;
+
+      window.print();
+    }
+
+    $('#loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#loginError').textContent = '';
+      try {
+        await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#password').value }) });
+        $('#password').value = '';
+        await showDashboard();
+      } catch (err) {
+        $('#loginError').textContent = err.message;
+      }
+    });
+
+    $('#logout').addEventListener('click', async () => {
+      await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+      items = [];
+      $('#search').value = '';
+      showLogin();
+    });
+
+    $('#search').addEventListener('input', render);
+
+    $('#list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-print]');
+      if (!btn) return;
+      const reg = items.find((r) => r.id === btn.dataset.print);
+      if (reg) printTeam(reg);
+    });
+
+    (async function init() {
+      try {
+        await api('/api/admin/me');
+        await showDashboard();
+      } catch {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

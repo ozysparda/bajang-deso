@@ -40,7 +40,7 @@
     <section class="tour-hero">
       <div class="wrap">
         <a class="back-link" href="index.html">&larr; Beranda Bajang Deso</a>
-        <p class="kicker kicker-gold"><span class="live-dot"></span> Pendaftaran 15&ndash;22 &middot; info mulai tanggal 19</p>
+        <p class="kicker kicker-gold"><span class="live-dot"></span> Pendaftaran 15&ndash;22</p>
         <h1>Turnamen MLBB <em>Bajang Deso</em></h1>
         <p class="lede">Siapkan tim terbaikmu dan buktikan siapa penguasa Land of Dawn. 16 tim, prize pool jutaan rupiah, dan pendaftaran gratis &mdash; jangan sampai kelewatan!</p>
         <ul class="chips">
@@ -67,17 +67,42 @@
           <article class="rule">
             <span class="rule-ico" aria-hidden="true">🪪</span>
             <h3>Usia 16+</h3>
-            <p>Usia minimal 16 tahun. Wajib foto KTP/KK sebagai bukti bahwa benar player berumur 16+.</p>
+            <p>Usia minimal 16 tahun. Wajib foto KK/KTP untuk melewati verifikasi panitia.</p>
+          </article>
+          <article class="rule">
+            <span class="rule-ico" aria-hidden="true">🏠</span>
+            <h3>Domisili Pejanggik</h3>
+            <p>Peserta berdomisili di Pejanggik.</p>
           </article>
           <article class="rule">
             <span class="rule-ico" aria-hidden="true">📸</span>
             <h3>Follow Instagram</h3>
-            <p>Wajib follow <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a> &amp; <a href="https://instagram.com/tonydamara" target="_blank" rel="noopener">@tonydamara</a>.</p>
+            <p>Wajib follow <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a> &amp; <a href="https://instagram.com/damara_toni" target="_blank" rel="noopener">@damara_toni</a>.</p>
           </article>
           <article class="rule">
             <span class="rule-ico" aria-hidden="true">👥</span>
             <h3>Roster tim</h3>
-            <p>5 player inti dengan positioning (Jungler, Roamer, Mid, EXP, Gold) + 1 cadangan opsional.</p>
+            <p>5 player inti dengan positioning (Jungler, Roamer, Mid, EXP, Gold) + 1 cadangan opsional, lengkap dengan NIK.</p>
+          </article>
+          <article class="rule">
+            <span class="rule-ico" aria-hidden="true">📱</span>
+            <h3>Device sendiri</h3>
+            <p>Semua peserta bermain menggunakan device sendiri.</p>
+          </article>
+          <article class="rule">
+            <span class="rule-ico" aria-hidden="true">📶</span>
+            <h3>Kuota sendiri</h3>
+            <p>Internet/kuota selama pertandingan memakai kuota masing-masing peserta.</p>
+          </article>
+          <article class="rule">
+            <span class="rule-ico" aria-hidden="true">🚫</span>
+            <h3>Dilarang cheat</h3>
+            <p>Tidak boleh menggunakan cheat dalam bentuk apa pun.</p>
+          </article>
+          <article class="rule">
+            <span class="rule-ico" aria-hidden="true">🗣️</span>
+            <h3>Taunting secukupnya</h3>
+            <p>Boleh taunting secukupnya, tidak boleh berkata kasar.</p>
           </article>
         </div>
       </div>
@@ -89,11 +114,11 @@
           <p class="kicker">Jadwal</p>
           <h2>Rangkaian turnamen.</h2>
         </header>
-        <ol class="timeline">
+        <p id="timelineStatus" class="timeline-status" role="status"></p>
+        <ol class="timeline" id="timeline">
           <li class="tl-item">
             <div class="tl-head"><span class="tl-date">15 &ndash; 22</span><span class="tl-tag">Pendaftaran</span></div>
             <h3>Pendaftaran peserta</h3>
-            <p>Info pendaftaran mulai tanggal 19.</p>
           </li>
           <li class="tl-item">
             <div class="tl-head"><span class="tl-date">23 &middot; Jumat</span></div>
@@ -177,51 +202,66 @@
                 <input id="igKapten" name="igKapten" type="text" maxlength="40" placeholder="@username" />
                 <p class="error" role="alert"></p>
               </div>
+              <div class="field">
+                <label for="namaLengkap">Nama Lengkap Kapten <span class="req">*</span></label>
+                <input id="namaLengkap" name="namaLengkap" type="text" maxlength="80" placeholder="Sesuai KTP/KK" autocomplete="name" />
+                <p class="error" role="alert"></p>
+              </div>
+              <div class="field field-wide">
+                <label for="alamat">Alamat <span class="req">*</span></label>
+                <textarea id="alamat" name="alamat" rows="2" maxlength="200" placeholder="Alamat lengkap: desa/kelurahan, kecamatan, kabupaten/kota"></textarea>
+                <p class="error" role="alert"></p>
+              </div>
             </div>
           </fieldset>
 
           <fieldset class="form-block">
             <legend><span class="legend-num">02</span> Roster tim</legend>
-            <p class="fieldset-note">Isi 5 player inti sesuai positioning. Slot cadangan boleh dikosongkan.</p>
+            <p class="fieldset-note">Isi 5 player inti sesuai positioning, lengkap dengan NIK dan foto KK/KTP. Slot cadangan boleh dikosongkan.</p>
             <div id="roster" class="roster"></div>
           </fieldset>
 
           <fieldset class="form-block">
-            <legend><span class="legend-num">03</span> Konfirmasi</legend>
+            <legend><span class="legend-num">03</span> Bukti &amp; konfirmasi</legend>
+            <div class="field">
+              <label for="igProof">Screenshot bukti follow <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a> &amp; <a href="https://instagram.com/damara_toni" target="_blank" rel="noopener">@damara_toni</a> <span class="req">*</span></label>
+              <input id="igProof" name="igProof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+              <p class="hint">Screenshot halaman following/profil yang menunjukkan kedua akun sudah difollow. JPG/PNG/WEBP/PDF, maks 5 MB.</p>
+              <p class="error" role="alert"></p>
+            </div>
             <label class="check" for="followIg">
               <input type="checkbox" id="followIg" />
-              <span>Saya sudah follow <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a> &amp; <a href="https://instagram.com/tonydamara" target="_blank" rel="noopener">@tonydamara</a>.</span>
+              <span>Saya sudah follow <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a> &amp; <a href="https://instagram.com/damara_toni" target="_blank" rel="noopener">@damara_toni</a> dan bukti screenshot-nya sudah saya unggah di form ini.</span>
             </label>
             <label class="check" for="usia16">
               <input type="checkbox" id="usia16" />
-              <span>Semua player berusia minimal 16 tahun dan KTP/KK siap dikirim via WhatsApp.</span>
+              <span>Semua player berusia minimal 16 tahun dan foto KK/KTP tiap player sudah saya unggah.</span>
             </label>
             <label class="check" for="setujuSk">
               <input type="checkbox" id="setujuSk" />
-              <span>Saya menyetujui syarat &amp; ketentuan dan siap mengikuti jadwal turnamen.</span>
+              <span>Saya menyetujui syarat, ketentuan &amp; peraturan turnamen dan siap mengikuti jadwal.</span>
             </label>
             <p class="error" role="alert" data-error-for="persetujuan"></p>
           </fieldset>
 
           <div class="form-actions">
-            <button class="btn btn-primary btn-lg" type="submit">Kirim Pendaftaran via WhatsApp</button>
+            <button id="btnKirim" class="btn btn-primary btn-lg" type="submit">Kirim Pendaftaran</button>
             <p id="formStatus" class="form-status" role="alert"></p>
           </div>
         </form>
 
         <div id="hasil" class="success" hidden>
-          <h3>Data siap dikirim! 🎉</h3>
-          <p>WhatsApp akan terbuka dengan ringkasan pendaftaran. Kalau tidak terbuka otomatis, tekan tombol di bawah.</p>
+          <h3>Pendaftaran terkirim! 🎉</h3>
+          <p>Nomor pendaftaran: <strong id="regId" class="reg-id-big">-</strong></p>
+          <p>Data tim <strong id="regTeam"></strong> sudah masuk ke server panitia. Kapten akan dihubungi via WhatsApp untuk verifikasi KK/KTP.</p>
           <ol class="success-steps">
-            <li>Kirim pesan yang sudah terisi ke panitia.</li>
-            <li>Kirim foto KTP/KK setiap player di chat yang sama.</li>
-            <li>Tunggu konfirmasi panitia &mdash; pantau juga <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a>.</li>
+            <li>Simpan nomor pendaftaran di atas.</li>
+            <li>Tunggu verifikasi panitia &mdash; pastikan nomor WhatsApp kapten aktif.</li>
+            <li>Pantau update di <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a>.</li>
           </ol>
-          <pre id="ringkasan" class="summary" aria-label="Ringkasan pendaftaran"></pre>
           <div class="success-actions">
-            <a id="waLink" class="btn btn-primary" href="https://wa.me/6282235337915" target="_blank" rel="noopener">Buka WhatsApp</a>
-            <button type="button" id="btnSalin" class="btn btn-outline">Salin Ringkasan</button>
-            <button type="button" id="btnUnduh" class="btn btn-outline">Unduh .txt</button>
+            <button type="button" id="btnSalin" class="btn btn-outline">Salin Nomor Pendaftaran</button>
+            <a class="btn btn-primary" href="index.html">Kembali ke Beranda</a>
           </div>
         </div>
       </div>
@@ -254,7 +294,7 @@
         <a href="index.html">Beranda</a>
         <a href="daftar.html">Daftar Turnamen</a>
         <a href="https://instagram.com/bajang.deso" target="_blank" rel="noopener">@bajang.deso</a>
-        <a href="https://instagram.com/tonydamara" target="_blank" rel="noopener">@tonydamara</a>
+        <a href="https://instagram.com/damara_toni" target="_blank" rel="noopener">@damara_toni</a>
       </nav>
       <p class="footer-copy">© <span id="tahun">2026</span> Bajang Deso · CP 0822-3533-7915</p>
     </div>
